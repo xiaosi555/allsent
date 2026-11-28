@@ -31,6 +31,7 @@ import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.allsent.editor.CropToolScreen
 import com.allsent.editor.ImageAdjustToolScreen
+import com.allsent.editor.CollageToolScreen
 
 private val Ink = Color(0xFF202124)
 private val Muted = Color(0xFF777B82)
@@ -63,6 +64,8 @@ private fun AllsentApp() {
     val nav = rememberNavController()
     var selectedImage by remember { mutableStateOf<Uri?>(null) }
     var pendingTool by remember { mutableStateOf<String?>(null) }
+    var collageImages by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    val multiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> collageImages = uris }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             selectedImage = uri
@@ -89,6 +92,7 @@ private fun AllsentApp() {
             }
             composable("filter") { ImageAdjustToolScreen(selectedImage, mode = "filter", onBack = { nav.popBackStack() }, onPick = { pendingTool = "filter"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("filter") { inclusive = true } } }) }
             composable("color") { ImageAdjustToolScreen(selectedImage, mode = "color", onBack = { nav.popBackStack() }, onPick = { pendingTool = "color"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("color") { inclusive = true } } }) }
+            composable("collage") { CollageToolScreen(collageImages, onBack = { nav.popBackStack() }, onPick = { multiPicker.launch(arrayOf("image/*")) }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("collage") { inclusive = true } } }) }
             composable("{tool}", arguments = listOf(navArgument("tool") { type = NavType.StringType })) { backStack ->
                 val route = backStack.arguments?.getString("tool").orEmpty()
                 ToolLanding(route, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") })

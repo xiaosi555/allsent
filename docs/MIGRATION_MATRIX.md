@@ -17,7 +17,7 @@
 | ml | ml | 人脸/人体/分割检测 | 未完成 |
 | batch | batch | 批量处理 | 未完成 |
 | godcover | godcover | AI 封面 | 未完成 |
-| history | history | 历史图库、编辑步骤、配方 | 未完成 |
+| history | history | 历史图库、编辑步骤、配方 | 系统 Pictures/ALLSENT 输出图库接入中 |
 | manga | manga | 漫画人生 | 未完成 |
 | raw + cpp/libraw | raw | RAW/DNG 冲洗与原生解码 | 未完成，依赖体积待评估 |
 | settings | settings | AI 服务商、隐私、导出设置 | 未完成 |
@@ -55,7 +55,7 @@
 ### 专业与管理
 - [ ] RAW/DNG 解码与冲洗
 - [ ] 批量处理
-- [ ] 历史图库、私密空间、批量导出/删除
+- [ ] 历史图库第一阶段：读取 Pictures/ALLSENT 已导出作品、预览打开与删除；私密空间、编辑步骤、批量导出待完成
 - [ ] 配方保存与复用
 
 ## 当前里程碑

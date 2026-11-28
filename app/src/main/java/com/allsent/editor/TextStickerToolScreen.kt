@@ -60,13 +60,13 @@ fun TextStickerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit
                         this.color = color.toArgbInt()
                         textSize = fontSize * result.width / 360f
                         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                        textAlign = Paint.Align.CENTER
+                        textAlign = Paint.Align.LEFT
                         setShadowLayer(3f * result.width / 360f, 1f, 2f, android.graphics.Color.BLACK)
                     }
                     val lines = text.split("\n")
                     val lineHeight = paint.textSize * 1.25f
                     val centerX = x * result.width
-                    val firstBaseline = y * result.height - (lines.size - 1) * lineHeight / 2f
+                    val firstBaseline = y * result.height + paint.textSize
                     lines.forEachIndexed { index, line -> canvas.drawText(line, centerX, firstBaseline + index * lineHeight, paint) }
                     val file = File(context.cacheDir, "allsent_text_${System.currentTimeMillis()}.jpg")
                     FileOutputStream(file).use { result.compress(Bitmap.CompressFormat.JPEG, 95, it) }
@@ -75,7 +75,7 @@ fun TextStickerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit
             }) { Icon(Icons.Outlined.Check, null, tint = Color.White); Text("完成", color = Color.White) }
         }
 
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(12.dp), contentAlignment = Alignment.TopStart) {
             val preview = bitmap
             if (preview != null) {
                 AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_CENTER } }, update = { it.setImageBitmap(preview) }, modifier = Modifier.fillMaxSize())

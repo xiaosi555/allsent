@@ -60,6 +60,16 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
     fun updateLayer(id: Int, transform: (TextLayer) -> TextLayer) {
         layers = layers.map { if (it.id == id) transform(it) else it }
     }
+    fun moveLayer(id: Int, direction: Int) {
+        val from = layers.indexOfFirst { it.id == id }
+        val to = (from + direction).coerceIn(0, layers.lastIndex)
+        if (from >= 0 && from != to) {
+            val reordered = layers.toMutableList()
+            val item = reordered.removeAt(from)
+            reordered.add(to, item)
+            layers = reordered
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF17181B)).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -76,10 +86,10 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
                             alpha = (layer.opacity * 255).toInt().coerceIn(0, 255)
                             textSize = layer.size * output.width / 360f
                             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                            textAlign = Paint.Align.CENTER
+                            textAlign = Paint.Align.LEFT
                             setShadowLayer(2f * output.width / 360f, 1f, 1f, android.graphics.Color.BLACK)
                         }
-                        canvas.drawText(layer.text, layer.x * output.width, layer.y * output.height, paint)
+                        canvas.drawText(layer.text, layer.x * output.width, layer.y * output.height + paint.textSize, paint)
                     }
                     val file = File(context.cacheDir, "allsent_layers_${System.currentTimeMillis()}.jpg")
                     FileOutputStream(file).use { output.compress(Bitmap.CompressFormat.JPEG, 95, it) }
@@ -87,7 +97,7 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
                 } catch (e: Exception) { error = e.message ?: "合成失败" }
             }) { Icon(Icons.Outlined.Check, null, tint = Color.White); Text("合成", color = Color.White) }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(10.dp), contentAlignment = Alignment.TopStart) {
             val source = bitmap
             if (source != null) {
                 AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_CENTER } }, update = { it.setImageBitmap(source) }, modifier = Modifier.fillMaxSize())
@@ -129,6 +139,8 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
                         }
                         Text(layer.text.ifBlank { "空白图层" }, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         IconButton(onClick = { selectedId = layer.id }) { Icon(Icons.Outlined.Edit, "编辑", tint = if (selectedId == layer.id) Color(0xFFB9B0FF) else Color.LightGray) }
+                        IconButton(onClick = { moveLayer(layer.id, 1) }) { Icon(Icons.Outlined.KeyboardArrowUp, "上移图层", tint = Color.LightGray) }
+                        IconButton(onClick = { moveLayer(layer.id, -1) }) { Icon(Icons.Outlined.KeyboardArrowDown, "下移图层", tint = Color.LightGray) }
                         IconButton(onClick = {
                             val copy = layer.copy(id = nextId++, y = (layer.y + .06f).coerceAtMost(.95f))
                             layers = layers + copy

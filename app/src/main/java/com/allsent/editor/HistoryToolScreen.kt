@@ -56,7 +56,7 @@ fun HistoryToolScreen(onBack: () -> Unit, onOpen: (Uri) -> Unit) {
             found
         }
         images = result
-        if (selected !in result.map { it.uri }) selected = null
+        if (selected != null && result.none { it.uri == selected }) selected = null
         refreshing = false
     }
     LaunchedEffect(Unit) { runCatching { loadHistory() }.onFailure { error = it.message ?: "读取历史作品失败"; refreshing = false } }
@@ -65,7 +65,7 @@ fun HistoryToolScreen(onBack: () -> Unit, onOpen: (Uri) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null) }
             Text("历史作品", fontSize = 18.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = { onOpen(selected ?: images.firstOrNull()?.uri ?: return@TextButton) }, enabled = selected != null) { Text("打开") }
+            TextButton(onClick = { selected?.let(onOpen) }, enabled = selected != null) { Text("打开") }
         }
         when {
             refreshing -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

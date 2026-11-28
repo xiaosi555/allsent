@@ -62,10 +62,13 @@ private val entries = listOf(
 private fun AllsentApp() {
     val nav = rememberNavController()
     var selectedImage by remember { mutableStateOf<Uri?>(null) }
+    var pendingTool by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             selectedImage = uri
-            nav.navigate("editor")
+            val destination = pendingTool ?: "editor"
+            pendingTool = null
+            nav.navigate(destination) { launchSingleTop = true }
         }
     }
     MaterialTheme(colorScheme = lightColorScheme(
@@ -82,10 +85,10 @@ private fun AllsentApp() {
                 EditorLanding(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") })
             }
             composable("crop") {
-                CropToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("crop") { inclusive = true } } })
+                CropToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "crop"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("crop") { inclusive = true } } })
             }
-            composable("filter") { ImageAdjustToolScreen(selectedImage, mode = "filter", onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("filter") { inclusive = true } } }) }
-            composable("color") { ImageAdjustToolScreen(selectedImage, mode = "color", onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("color") { inclusive = true } } }) }
+            composable("filter") { ImageAdjustToolScreen(selectedImage, mode = "filter", onBack = { nav.popBackStack() }, onPick = { pendingTool = "filter"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("filter") { inclusive = true } } }) }
+            composable("color") { ImageAdjustToolScreen(selectedImage, mode = "color", onBack = { nav.popBackStack() }, onPick = { pendingTool = "color"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("color") { inclusive = true } } }) }
             composable("{tool}", arguments = listOf(navArgument("tool") { type = NavType.StringType })) { backStack ->
                 val route = backStack.arguments?.getString("tool").orEmpty()
                 ToolLanding(route, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") })

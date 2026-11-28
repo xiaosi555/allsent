@@ -41,7 +41,7 @@ fun CollageToolScreen(images: List<Uri>, onBack: () -> Unit, onPick: () -> Unit,
     var layout by remember { mutableStateOf("grid") }
     var error by remember { mutableStateOf<String?>(null) }
     val decoded = remember(images) {
-        images.mapNotNull { uri -> runCatching { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull() }
+        images.mapNotNull { uri -> runCatching { decodeBitmapFromUri(context, uri) }.getOrNull() }
     }
     val columns = if (cells <= 4) 2 else 3
 

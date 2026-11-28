@@ -45,7 +45,7 @@ fun CropToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onApp
     LaunchedEffect(imageUri, ratio, rotation, flipH, flipV, straighten) {
         previewBitmap = withContext(Dispatchers.IO) {
             imageUri?.let { uri ->
-                val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                val source = decodeBitmapFromUri(context, uri)
                 source?.let { cropPreview(it, rotation + straighten, flipH, flipV, ratio) }
             }
         }

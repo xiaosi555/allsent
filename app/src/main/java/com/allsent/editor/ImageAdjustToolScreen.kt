@@ -60,7 +60,7 @@ fun ImageAdjustToolScreen(imageUri: Uri?, mode: String, onBack: () -> Unit, onPi
     var original by remember(imageUri) { mutableStateOf<Bitmap?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(imageUri) {
-        original = imageUri?.let { uri -> context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
+        original = imageUri?.let { uri -> decodeBitmapFromUri(context, uri) }
     }
     val isFilter = mode == "filter"
     val title = if (isFilter) "滤镜" else "调色"

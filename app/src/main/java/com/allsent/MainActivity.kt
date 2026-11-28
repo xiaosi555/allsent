@@ -67,7 +67,7 @@ private fun AllsentApp() {
     var selectedImage by remember { mutableStateOf<Uri?>(null) }
     var pendingTool by remember { mutableStateOf<String?>(null) }
     var collageImages by remember { mutableStateOf<List<Uri>>(emptyList()) }
-    val multiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> collageImages = uris }
+    val multiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> collageImages = (collageImages + uris).distinct() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             selectedImage = uri

@@ -1,9 +1,6 @@
 name: Android build
 on:
-  push:
-    branches: [ main, "feature/**" ]
-  pull_request:
-    branches: [ main ]
+  # 功能迁移与筛选阶段暂停自动构建，确认保留范围后再手动构建。
   workflow_dispatch:
 
 jobs:

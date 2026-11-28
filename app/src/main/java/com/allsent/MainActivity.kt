@@ -160,12 +160,19 @@ private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit) {
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (image != null) {
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_gallery),
-                    contentDescription = "图片预览暂未接入解码组件",
-                    modifier = Modifier.size(1.dp)
+                AndroidView(
+                    factory = { context ->
+                        ImageView(context).apply {
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                        }
+                    },
+                    update = { view -> view.setImageURI(image) },
+                    modifier = Modifier.fillMaxSize().padding(12.dp)
                 )
-                Text("已选择图片\n$image", color = Color.White, fontSize = 12.sp)
             } else Text("请选择一张照片", color = Color.White)
         }
         Text("编辑器画布与非破坏性编辑管线正在接入", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(18.dp))

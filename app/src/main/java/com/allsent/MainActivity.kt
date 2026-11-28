@@ -46,6 +46,7 @@ import com.allsent.editor.TextStickerToolScreen
 import com.allsent.editor.LayerToolScreen
 import com.allsent.editor.HistoryToolScreen
 import com.allsent.editor.FrameToolScreen
+import com.allsent.editor.decodeBitmapFromUri
 
 private val Ink = Color(0xFF202124)
 private val Muted = Color(0xFF777B82)
@@ -214,7 +215,7 @@ private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit, o
     var offsetY by remember(image) { mutableFloatStateOf(0f) }
     LaunchedEffect(image) {
         bitmap = withContext(Dispatchers.IO) {
-            image?.let { uri -> context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } }
+            image?.let { uri -> decodeBitmapFromUri(context, uri) }
         }
     }
     val transformState = rememberTransformableState { zoom, pan, _ ->

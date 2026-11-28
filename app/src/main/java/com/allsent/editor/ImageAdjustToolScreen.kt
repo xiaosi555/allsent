@@ -81,9 +81,7 @@ fun ImageAdjustToolScreen(imageUri: Uri?, mode: String, onBack: () -> Unit, onPi
                     val canvas = Canvas(outputBitmap)
                     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { colorFilter = imageFilter }
                     canvas.drawBitmap(bitmap, 0f, 0f, paint)
-                    val file = File(context.cacheDir, "allsent_${mode}_${System.currentTimeMillis()}.jpg")
-                    FileOutputStream(file).use { outputBitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-                    onApplied(Uri.fromFile(file))
+                    onApplied(exportBitmapToGallery(context, outputBitmap, mode))
                 } catch (e: Exception) { error = e.message ?: "处理失败" }
             }) { Icon(Icons.Outlined.Check, null, tint = Color.White); Text("应用", color = Color.White) }
         }

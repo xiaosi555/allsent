@@ -68,9 +68,7 @@ fun TextStickerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit
                     val centerX = x * result.width
                     val firstBaseline = y * result.height + paint.textSize
                     lines.forEachIndexed { index, line -> canvas.drawText(line, centerX, firstBaseline + index * lineHeight, paint) }
-                    val file = File(context.cacheDir, "allsent_text_${System.currentTimeMillis()}.jpg")
-                    FileOutputStream(file).use { result.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-                    onApplied(Uri.fromFile(file))
+                    onApplied(exportBitmapToGallery(context, result, "text"))
                 } catch (e: Exception) { error = e.message ?: "导出失败" }
             }) { Icon(Icons.Outlined.Check, null, tint = Color.White); Text("完成", color = Color.White) }
         }

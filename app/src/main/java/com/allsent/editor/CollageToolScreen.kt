@@ -108,9 +108,7 @@ fun CollageToolScreen(images: List<Uri>, onBack: () -> Unit, onPick: () -> Unit,
                             left += w + gapPx
                         }
                     }
-                    val file = File(context.cacheDir, "allsent_collage_${System.currentTimeMillis()}.jpg")
-                    FileOutputStream(file).use { output.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-                    onApplied(Uri.fromFile(file))
+                    onApplied(exportBitmapToGallery(context, output, "collage"))
                 } catch (e: Exception) { error = e.message ?: "拼图失败" }
             }) { Icon(Icons.Outlined.Check, null); Text("完成") }
         }

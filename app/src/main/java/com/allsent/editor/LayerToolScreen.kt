@@ -123,9 +123,7 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
                         }
                         canvas.drawText(layer.text, layer.x * output.width, layer.y * output.height + paint.textSize, paint)
                     }
-                    val file = File(context.cacheDir, "allsent_layers_${System.currentTimeMillis()}.jpg")
-                    FileOutputStream(file).use { output.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-                    onApplied(Uri.fromFile(file))
+                    onApplied(exportBitmapToGallery(context, output, "layers"))
                 } catch (e: Exception) { error = e.message ?: "合成失败" }
             }) { Icon(Icons.Outlined.Check, null, tint = Color.White); Text("合成", color = Color.White) }
         }

@@ -61,9 +61,7 @@ fun CropToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onApp
                 if (source == null) { onPick(); return@TextButton }
                 try {
                     val cropped = previewBitmap ?: throw IllegalArgumentException("图片正在处理中，请稍后再试")
-                    val output = File(context.cacheDir, "allsent_crop_${System.currentTimeMillis()}.jpg")
-                    FileOutputStream(output).use { cropped.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-                    onApplied(Uri.fromFile(output))
+                    onApplied(exportBitmapToGallery(context, cropped, "crop"))
                 } catch (e: Exception) { errorMessage = e.message ?: "裁剪失败" }
             }) { Icon(Icons.Outlined.Check, null, tint = Color.White); Text("应用", color = Color.White) }
         }

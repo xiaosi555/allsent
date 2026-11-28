@@ -51,6 +51,6 @@ fun decodeBitmapFromUri(context: Context, uri: Uri): Bitmap? {
         ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.setRotate(270f); matrix.postScale(-1f, 1f) }
         ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(270f)
     }
-    if (matrix.isIdentity) return bitmap
+    if (matrix.isIdentity()) return bitmap
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
 }

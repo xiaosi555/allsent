@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
 private fun AllsentApp() {
     val context = LocalContext.current
     var page by remember { mutableStateOf(Page.HOME) }
+    var afterPickPage by remember { mutableStateOf(Page.EDITOR) }
     var source by remember { mutableStateOf<Bitmap?>(null) }
     var second by remember { mutableStateOf<Bitmap?>(null) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
@@ -100,7 +101,7 @@ private fun AllsentApp() {
                 preview = bmp.copy(Bitmap.Config.ARGB_8888, true)
                 filter = FilterPreset.ORIGINAL
                 brightness = 0f; contrast = 1f; saturation = 1f; cropRatio = "自由"
-                page = Page.EDITOR
+                page = afterPickPage
             } else Toast.makeText(context, "图片读取失败，请重新选择", Toast.LENGTH_SHORT).show()
         }
     }
@@ -127,10 +128,10 @@ private fun AllsentApp() {
         Surface(Modifier.fillMaxSize(), color = UiColor(0xFFF7F7F5)) {
             when (page) {
                 Page.HOME -> HomePage(
-                    onPick = { pickImage.launch("image/*") },
-                    onCrop = { pickImage.launch("image/*") },
-                    onFilter = { pickImage.launch("image/*") },
-                    onAdjust = { pickImage.launch("image/*") },
+                    onPick = { afterPickPage = Page.EDITOR; pickImage.launch("image/*") },
+                    onCrop = { afterPickPage = Page.CROP; pickImage.launch("image/*") },
+                    onFilter = { afterPickPage = Page.FILTER; pickImage.launch("image/*") },
+                    onAdjust = { afterPickPage = Page.ADJUST; pickImage.launch("image/*") },
                     onCollage = { pickCollage.launch(arrayOf("image/*")) }
                 )
                 Page.EDITOR -> EditorPage(
@@ -147,7 +148,7 @@ private fun AllsentApp() {
                     onFilter = { page = Page.FILTER },
                     onAdjust = { page = Page.ADJUST },
                     onCollage = { pickCollage.launch(arrayOf("image/*")) },
-                    onReplace = { pickImage.launch("image/*") }
+                    onReplace = { afterPickPage = Page.EDITOR; pickImage.launch("image/*") }
                 )
                 Page.CROP -> ToolPage(
                     title = "裁剪",

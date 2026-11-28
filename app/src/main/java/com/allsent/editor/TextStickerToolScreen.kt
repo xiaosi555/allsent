@@ -44,7 +44,7 @@ fun TextStickerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit
     var y by remember { mutableFloatStateOf(.5f) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(imageUri) {
-        bitmap = imageUri?.let { uri -> context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
+        bitmap = imageUri?.let { uri -> decodeBitmapFromUri(context, uri) }
     }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF17181B)).statusBarsPadding()) {

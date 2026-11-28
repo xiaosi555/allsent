@@ -42,7 +42,7 @@ fun FrameToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(imageUri, paddingRatio, cornerRatio, background) {
         preview = withContext(Dispatchers.IO) {
-            val original = source ?: imageUri?.let { uri -> context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
+            val original = source ?: imageUri?.let { uri -> decodeBitmapFromUri(context, uri) }
             if (original != null) {
                 source = original
                 createFramedBitmap(original, paddingRatio, cornerRatio, background.toArgb())

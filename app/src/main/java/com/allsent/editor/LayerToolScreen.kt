@@ -71,7 +71,7 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
     val selectedPicture = imageLayers.firstOrNull { it.id == selectedPictureId }
     LaunchedEffect(pickedLayerUri) {
         val uri = pickedLayerUri ?: return@LaunchedEffect
-        val decoded = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
+        val decoded = withContext(Dispatchers.IO) { decodeBitmapFromUri(context, uri) }
         if (decoded != null) {
             val id = nextId++
             imageLayers = imageLayers + PictureLayer(id, decoded)
@@ -81,7 +81,7 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
         pickedLayerUri = null
     }
     LaunchedEffect(imageUri) {
-        bitmap = imageUri?.let { uri -> context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
+        bitmap = imageUri?.let { uri -> decodeBitmapFromUri(context, uri) }
     }
     fun updateLayer(id: Int, transform: (TextLayer) -> TextLayer) {
         layers = layers.map { if (it.id == id) transform(it) else it }

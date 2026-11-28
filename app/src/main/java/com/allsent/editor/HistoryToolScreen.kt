@@ -14,7 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.ImageNotSupported
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,7 +59,14 @@ fun HistoryToolScreen(onBack: () -> Unit, onOpen: (Uri) -> Unit) {
         if (selected != null && result.none { it.uri == selected }) selected = null
         refreshing = false
     }
-    LaunchedEffect(Unit) { runCatching { loadHistory() }.onFailure { error = it.message ?: "读取历史作品失败"; refreshing = false } }
+    LaunchedEffect(Unit) {
+        try {
+            loadHistory()
+        } catch (e: Exception) {
+            error = e.message ?: "读取历史作品失败"
+            refreshing = false
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F7)).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -71,7 +78,7 @@ fun HistoryToolScreen(onBack: () -> Unit, onOpen: (Uri) -> Unit) {
             refreshing -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             images.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.ImageNotSupported, null, tint = Color.Gray, modifier = Modifier.size(42.dp))
+                    Icon(Icons.Outlined.Image, null, tint = Color.Gray, modifier = Modifier.size(42.dp))
                     Spacer(Modifier.height(10.dp))
                     Text("还没有已导出的作品", color = Color.DarkGray)
                     Text("完成裁剪、滤镜、调色或拼图后，作品会保存在这里", color = Color.Gray, fontSize = 11.sp)

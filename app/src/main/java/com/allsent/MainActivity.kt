@@ -7,7 +7,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,10 +25,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.widget.ImageView
 import android.view.ViewGroup
 import androidx.navigation.NavType
@@ -88,7 +98,7 @@ private fun AllsentApp() {
                 )
             }
             composable("editor") {
-                EditorLanding(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") })
+                EditorLanding(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") }, onTool = { route -> nav.navigate(route) })
             }
             composable("crop") {
                 CropToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "crop"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("crop") { inclusive = true } } })
@@ -171,31 +181,68 @@ private fun HomeScreen(onPick: () -> Unit, onTool: (String) -> Unit) {
 }
 
 @Composable
-private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit) {
+private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit, onTool: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var bitmap by remember(image) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var scale by remember(image) { mutableFloatStateOf(1f) }
+    var offsetX by remember(image) { mutableFloatStateOf(0f) }
+    var offsetY by remember(image) { mutableFloatStateOf(0f) }
+    LaunchedEffect(image) {
+        bitmap = withContext(Dispatchers.IO) {
+            image?.let { uri -> context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } }
+        }
+    }
+    val transformState = rememberTransformableState { zoom, pan, _ ->
+        scale = (scale * zoom).coerceIn(1f, 5f)
+        offsetX += pan.x
+        offsetY += pan.y
+    }
+    val actions = listOf(
+        Triple("裁剪", "crop", Icons.Outlined.Crop),
+        Triple("滤镜", "filter", Icons.Outlined.FilterVintage),
+        Triple("调色", "color", Icons.Outlined.Tune),
+        Triple("拼图", "collage", Icons.Outlined.Dashboard),
+        Triple("文字", "decorate", Icons.Outlined.TextFields),
+        Triple("图层", "layers", Icons.Outlined.Layers)
+    )
     Column(Modifier.fillMaxSize().background(Color(0xFF17181B)).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null, tint = Color.White) }
             Text("照片编辑", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = onPick) { Text("换图", color = Color.White) }
+            TextButton(onClick = { scale = 1f; offsetX = 0f; offsetY = 0f }) { Text("重置", color = Color.White) }
         }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (image != null) {
-                AndroidView(
-                    factory = { context ->
-                        ImageView(context).apply {
-                            scaleType = ImageView.ScaleType.FIT_CENTER
-                            layoutParams = ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT
-                            )
-                        }
-                    },
-                    update = { view -> view.setImageURI(image) },
-                    modifier = Modifier.fillMaxSize().padding(12.dp)
+        Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+            val current = bitmap
+            if (current != null) {
+                Image(
+                    bitmap = current.asImageBitmap(),
+                    contentDescription = "正在编辑的照片",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                        .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offsetX, translationY = offsetY)
+                        .transformable(transformState)
                 )
-            } else Text("请选择一张照片", color = Color.White)
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (image == null) "请选择一张照片开始编辑" else "正在读取照片…", color = Color.White)
+                    if (image == null) {
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = onPick) { Icon(Icons.Outlined.AddPhotoAlternate, null); Spacer(Modifier.width(6.dp)); Text("选择照片") }
+                    }
+                }
+            }
         }
-        Text("编辑器画布与非破坏性编辑管线正在接入", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(18.dp))
+        Text("双指缩放 · 拖动查看", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 5.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color(0xFF222328)).padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            actions.forEach { (label, route, icon) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onTool(route) }.padding(horizontal = 5.dp)) {
+                    Icon(icon, null, tint = Color.White, modifier = Modifier.size(23.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Text(label, color = Color.White, fontSize = 11.sp)
+                }
+            }
+        }
     }
 }
 

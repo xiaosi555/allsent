@@ -29,6 +29,7 @@ import android.view.ViewGroup
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
+import com.allsent.editor.CropToolScreen
 
 private val Ink = Color(0xFF202124)
 private val Muted = Color(0xFF777B82)
@@ -78,6 +79,9 @@ private fun AllsentApp() {
             }
             composable("editor") {
                 EditorLanding(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") })
+            }
+            composable("crop") {
+                CropToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("crop") { inclusive = true } } })
             }
             composable("{tool}", arguments = listOf(navArgument("tool") { type = NavType.StringType })) { backStack ->
                 val route = backStack.arguments?.getString("tool").orEmpty()

@@ -45,6 +45,7 @@ import com.allsent.editor.CollageToolScreen
 import com.allsent.editor.TextStickerToolScreen
 import com.allsent.editor.LayerToolScreen
 import com.allsent.editor.HistoryToolScreen
+import com.allsent.editor.FrameToolScreen
 
 private val Ink = Color(0xFF202124)
 private val Muted = Color(0xFF777B82)
@@ -64,6 +65,7 @@ private val entries = listOf(
     ToolEntry("滤镜", "胶片与相机色彩", Icons.Outlined.FilterVintage, "filter"),
     ToolEntry("调色", "光线、颜色与细节", Icons.Outlined.Tune, "color"),
     ToolEntry("拼图", "模板与长图拼接", Icons.Outlined.Dashboard, "collage"),
+    ToolEntry("边框背景", "留白、圆角与底色", Icons.Outlined.CropFree, "frame"),
     ToolEntry("AI 修图", "智能修复与创作", Icons.Outlined.AutoAwesome, "ai"),
     ToolEntry("人像美化", "面部、妆容与身形", Icons.Outlined.Face, "beauty"),
     ToolEntry("文字贴纸", "文字、贴纸与涂鸦", Icons.Outlined.TextFields, "decorate"),
@@ -128,6 +130,7 @@ private fun AllsentApp() {
             composable("filter") { ImageAdjustToolScreen(selectedImage, mode = "filter", onBack = { nav.popBackStack() }, onPick = { pendingTool = "filter"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("filter", uri) }) }
             composable("color") { ImageAdjustToolScreen(selectedImage, mode = "color", onBack = { nav.popBackStack() }, onPick = { pendingTool = "color"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("color", uri) }) }
             composable("collage") { CollageToolScreen(collageImages, onBack = { nav.popBackStack() }, onPick = { multiPicker.launch(arrayOf("image/*")) }, onApplied = { uri -> finishEdit("collage", uri) }) }
+            composable("frame") { FrameToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "frame"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("frame", uri) }) }
             composable("decorate") { TextStickerToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "decorate"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("decorate", uri) }) }
             composable("layers") { LayerToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "layers"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("layers", uri) }) }
             composable("history") { HistoryToolScreen(onBack = { nav.popBackStack() }, onOpen = { uri -> selectedImage = uri; undoStack = emptyList(); redoStack = emptyList(); nav.navigate("editor") }) }
@@ -224,6 +227,7 @@ private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit, o
         Triple("滤镜", "filter", Icons.Outlined.FilterVintage),
         Triple("调色", "color", Icons.Outlined.Tune),
         Triple("拼图", "collage", Icons.Outlined.Dashboard),
+        Triple("边框", "frame", Icons.Outlined.CropFree),
         Triple("文字", "decorate", Icons.Outlined.TextFields),
         Triple("图层", "layers", Icons.Outlined.Layers)
     )

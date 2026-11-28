@@ -76,12 +76,34 @@ private val entries = listOf(
 private fun AllsentApp() {
     val nav = rememberNavController()
     var selectedImage by remember { mutableStateOf<Uri?>(null) }
+    var undoStack by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var redoStack by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    fun finishEdit(route: String, uri: Uri) {
+        selectedImage?.let { undoStack = undoStack + it }
+        redoStack = emptyList()
+        selectedImage = uri
+        nav.navigate("editor") { popUpTo(route) { inclusive = true } }
+    }
+    fun undoImage() {
+        val previous = undoStack.lastOrNull() ?: return
+        selectedImage?.let { redoStack = redoStack + it }
+        selectedImage = previous
+        undoStack = undoStack.dropLast(1)
+    }
+    fun redoImage() {
+        val next = redoStack.lastOrNull() ?: return
+        selectedImage?.let { undoStack = undoStack + it }
+        selectedImage = next
+        redoStack = redoStack.dropLast(1)
+    }
     var pendingTool by remember { mutableStateOf<String?>(null) }
     var collageImages by remember { mutableStateOf<List<Uri>>(emptyList()) }
     val multiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> collageImages = (collageImages + uris).distinct() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             selectedImage = uri
+            undoStack = emptyList()
+            redoStack = emptyList()
             val destination = pendingTool ?: "editor"
             pendingTool = null
             nav.navigate(destination) { launchSingleTop = true }
@@ -98,17 +120,17 @@ private fun AllsentApp() {
                 )
             }
             composable("editor") {
-                EditorLanding(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") }, onTool = { route -> nav.navigate(route) })
+                EditorLanding(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") }, onTool = { route -> nav.navigate(route) }, onUndo = { undoImage() }, onRedo = { redoImage() }, canUndo = undoStack.isNotEmpty(), canRedo = redoStack.isNotEmpty())
             }
             composable("crop") {
-                CropToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "crop"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("crop") { inclusive = true } } })
+                CropToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "crop"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("crop", uri) })
             }
-            composable("filter") { ImageAdjustToolScreen(selectedImage, mode = "filter", onBack = { nav.popBackStack() }, onPick = { pendingTool = "filter"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("filter") { inclusive = true } } }) }
-            composable("color") { ImageAdjustToolScreen(selectedImage, mode = "color", onBack = { nav.popBackStack() }, onPick = { pendingTool = "color"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("color") { inclusive = true } } }) }
-            composable("collage") { CollageToolScreen(collageImages, onBack = { nav.popBackStack() }, onPick = { multiPicker.launch(arrayOf("image/*")) }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("collage") { inclusive = true } } }) }
-            composable("decorate") { TextStickerToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "decorate"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("decorate") { inclusive = true } } }) }
-            composable("layers") { LayerToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "layers"; picker.launch("image/*") }, onApplied = { uri -> selectedImage = uri; nav.navigate("editor") { popUpTo("layers") { inclusive = true } } }) }
-            composable("history") { HistoryToolScreen(onBack = { nav.popBackStack() }, onOpen = { uri -> selectedImage = uri; nav.navigate("editor") }) }
+            composable("filter") { ImageAdjustToolScreen(selectedImage, mode = "filter", onBack = { nav.popBackStack() }, onPick = { pendingTool = "filter"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("filter", uri) }) }
+            composable("color") { ImageAdjustToolScreen(selectedImage, mode = "color", onBack = { nav.popBackStack() }, onPick = { pendingTool = "color"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("color", uri) }) }
+            composable("collage") { CollageToolScreen(collageImages, onBack = { nav.popBackStack() }, onPick = { multiPicker.launch(arrayOf("image/*")) }, onApplied = { uri -> finishEdit("collage", uri) }) }
+            composable("decorate") { TextStickerToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "decorate"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("decorate", uri) }) }
+            composable("layers") { LayerToolScreen(selectedImage, onBack = { nav.popBackStack() }, onPick = { pendingTool = "layers"; picker.launch("image/*") }, onApplied = { uri -> finishEdit("layers", uri) }) }
+            composable("history") { HistoryToolScreen(onBack = { nav.popBackStack() }, onOpen = { uri -> selectedImage = uri; undoStack = emptyList(); redoStack = emptyList(); nav.navigate("editor") }) }
             composable("{tool}", arguments = listOf(navArgument("tool") { type = NavType.StringType })) { backStack ->
                 val route = backStack.arguments?.getString("tool").orEmpty()
                 ToolLanding(route, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") })
@@ -181,7 +203,7 @@ private fun HomeScreen(onPick: () -> Unit, onTool: (String) -> Unit) {
 }
 
 @Composable
-private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit, onTool: (String) -> Unit) {
+private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit, onTool: (String) -> Unit, onUndo: () -> Unit, onRedo: () -> Unit, canUndo: Boolean, canRedo: Boolean) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var bitmap by remember(image) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var scale by remember(image) { mutableFloatStateOf(1f) }
@@ -209,6 +231,8 @@ private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit, o
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null, tint = Color.White) }
             Text("照片编辑", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = onUndo, enabled = canUndo) { Text("撤销", color = if (canUndo) Color.White else Color.Gray) }
+            TextButton(onClick = onRedo, enabled = canRedo) { Text("重做", color = if (canRedo) Color.White else Color.Gray) }
             TextButton(onClick = onPick) { Text("换图", color = Color.White) }
             TextButton(onClick = { scale = 1f; offsetX = 0f; offsetY = 0f }) { Text("重置", color = Color.White) }
         }

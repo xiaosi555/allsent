@@ -1,0 +1,54 @@
+name: Import photo Android project
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-photo-android.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out allsent
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Import the complete Android project from photo
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_COMMIT="5062c7ebfbaaecd6e4cf3a3bf8a05519e30b2b52"
+          git clone --filter=blob:none --no-checkout https://github.com/xiaosi555/photo.git /tmp/photo
+          cd /tmp/photo
+          git sparse-checkout init --cone
+          git sparse-checkout set android
+          git checkout "$SOURCE_COMMIT"
+
+          cd "$GITHUB_WORKSPACE"
+          cp -a /tmp/photo/android/. .
+
+          cat > PHOTO_ANDROID_SOURCE.md <<'EOF'
+          # 穷图 Android 源码迁移记录
+
+          本仓库根目录的 Android 工程从 https://github.com/xiaosi555/photo 的 android/ 目录完整迁移。
+          源码固定版本：5062c7ebfbaaecd6e4cf3a3bf8a05519e30b2b52
+          原始包名：com.taoo.xiutu
+          技术栈：Kotlin、Jetpack Compose、OpenGL ES、ML Kit、NDK/CMake、LibRaw。
+
+          本次迁移保留原工程结构、资源、Gradle 配置和原生代码；不覆盖目标仓库原有截图。
+          EOF
+
+          git add -A
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Migrate complete photo Android project into allsent"
+            git push origin HEAD:main
+          else
+            echo "No changes to import."
+          fi

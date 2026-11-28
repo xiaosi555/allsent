@@ -1,0 +1,188 @@
+package com.allsent
+
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavType
+import androidx.navigation.compose.*
+import androidx.navigation.navArgument
+
+private val Ink = Color(0xFF202124)
+private val Muted = Color(0xFF777B82)
+private val Canvas = Color(0xFFF6F7F8)
+private val Accent = Color(0xFF6758E8)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { AllsentApp() }
+    }
+}
+
+private data class ToolEntry(val title: String, val subtitle: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val route: String)
+private val entries = listOf(
+    ToolEntry("裁剪", "比例、旋转、翻转", Icons.Outlined.Crop, "crop"),
+    ToolEntry("滤镜", "胶片与相机色彩", Icons.Outlined.FilterVintage, "filter"),
+    ToolEntry("调色", "光线、颜色与细节", Icons.Outlined.Tune, "color"),
+    ToolEntry("拼图", "模板与长图拼接", Icons.Outlined.Dashboard, "collage"),
+    ToolEntry("AI 修图", "智能修复与创作", Icons.Outlined.AutoAwesome, "ai"),
+    ToolEntry("人像美化", "面部、妆容与身形", Icons.Outlined.Face, "beauty"),
+    ToolEntry("文字贴纸", "文字、贴纸与涂鸦", Icons.Outlined.TextFields, "decorate"),
+    ToolEntry("图层", "图片叠加与混合", Icons.Outlined.Layers, "layers"),
+    ToolEntry("RAW 冲洗", "专业照片处理", Icons.Outlined.Camera, "raw"),
+    ToolEntry("历史作品", "草稿与编辑记录", Icons.Outlined.History, "history")
+)
+
+@Composable
+private fun AllsentApp() {
+    val nav = rememberNavController()
+    var selectedImage by remember { mutableStateOf<Uri?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            selectedImage = uri
+            nav.navigate("editor")
+        }
+    }
+    MaterialTheme(colorScheme = lightColorScheme(
+        primary = Accent, onPrimary = Color.White, background = Canvas, surface = Color.White
+    )) {
+        NavHost(navController = nav, startDestination = "home") {
+            composable("home") {
+                HomeScreen(
+                    onPick = { picker.launch("image/*") },
+                    onTool = { route -> nav.navigate(route) }
+                )
+            }
+            composable("editor") {
+                EditorLanding(selectedImage, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") })
+            }
+            composable("{tool}", arguments = listOf(navArgument("tool") { type = NavType.StringType })) { backStack ->
+                val route = backStack.arguments?.getString("tool").orEmpty()
+                ToolLanding(route, onBack = { nav.popBackStack() }, onPick = { picker.launch("image/*") })
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(onPick: () -> Unit, onTool: (String) -> Unit) {
+    Scaffold(containerColor = Canvas) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
+            Spacer(Modifier.height(22.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("ALLSENT", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text("让每一张照片，都有自己的表达", color = Muted, fontSize = 12.sp)
+                }
+                IconButton(onClick = { onTool("history") }) { Icon(Icons.Outlined.History, "历史作品", tint = Ink) }
+            }
+            Spacer(Modifier.height(24.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth().height(142.dp).clickable(onClick = onPick),
+                shape = RoundedCornerShape(22.dp), color = Ink
+            ) {
+                Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.AddPhotoAlternate, null, tint = Color.White)
+                        Spacer(Modifier.width(8.dp))
+                        Text("开始创作", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("从相册选择照片，进入编辑", color = Color(0xFFCACAD1), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Icon(Icons.Outlined.ArrowForward, null, tint = Color.White)
+                    }
+                }
+            }
+            Spacer(Modifier.height(26.dp))
+            Text("照片工具", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(entries) { entry ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().height(82.dp).clickable { onTool(entry.route) },
+                        shape = RoundedCornerShape(16.dp), color = Color.White
+                    ) {
+                        Row(Modifier.fillMaxSize().padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = RoundedCornerShape(12.dp), color = Accent.copy(alpha = .10f), modifier = Modifier.size(42.dp)) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(entry.icon, null, tint = Accent, modifier = Modifier.size(22.dp))
+                                }
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(entry.title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(entry.subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+                            }
+                        }
+                    }
+                }
+            }
+            Text("本地编辑优先 · AI 服务按需配置", color = Muted, fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun EditorLanding(image: Uri?, onBack: () -> Unit, onPick: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF17181B)).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null, tint = Color.White) }
+            Text("照片编辑", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = onPick) { Text("换图", color = Color.White) }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (image != null) {
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_gallery),
+                    contentDescription = "图片预览暂未接入解码组件",
+                    modifier = Modifier.size(1.dp)
+                )
+                Text("已选择图片\n$image", color = Color.White, fontSize = 12.sp)
+            } else Text("请选择一张照片", color = Color.White)
+        }
+        Text("编辑器画布与非破坏性编辑管线正在接入", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(18.dp))
+    }
+}
+
+@Composable
+private fun ToolLanding(route: String, onBack: () -> Unit, onPick: () -> Unit) {
+    val item = entries.firstOrNull { it.route == route }
+    Column(Modifier.fillMaxSize().background(Canvas).statusBarsPadding().padding(20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = Ink) }
+            Text(item?.title ?: "工具", color = Ink, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(item?.subtitle ?: "照片工具", color = Muted)
+        Spacer(Modifier.height(18.dp))
+        Text("此功能尚未迁移完成", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("当前先建立完整入口与工程结构。对应的图像处理算法、参数面板和保存流程会逐项实现，不以入口页面代替实际功能。", color = Muted, fontSize = 13.sp, lineHeight = 21.sp)
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onPick) { Icon(Icons.Outlined.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text("选择照片") }
+    }
+}

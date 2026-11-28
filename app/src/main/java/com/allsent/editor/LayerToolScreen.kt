@@ -4,9 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
 import android.widget.ImageView
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -22,10 +26,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -43,6 +52,7 @@ private data class TextLayer(
     val opacity: Float = 1f,
     val visible: Boolean = true
 )
+private data class PictureLayer(val id: Int, val bitmap: Bitmap, val x: Float = .12f, val y: Float = .12f, val widthScale: Float = .38f, val opacity: Float = 1f, val visible: Boolean = true)
 private val layerPalette = listOf(0xFFFFFFFF.toInt(), 0xFF202124.toInt(), 0xFFFFD54F.toInt(), 0xFFFF6B8A.toInt(), 0xFF64B5F6.toInt(), 0xFF81C784.toInt())
 
 @Composable
@@ -50,10 +60,26 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
     val context = LocalContext.current
     var bitmap by remember(imageUri) { mutableStateOf<Bitmap?>(null) }
     var layers by remember { mutableStateOf(listOf(TextLayer(1, "新建文字图层"))) }
+    var imageLayers by remember { mutableStateOf(emptyList<PictureLayer>()) }
+    var selectedPictureId by remember { mutableIntStateOf(-1) }
+    var pickedLayerUri by remember { mutableStateOf<Uri?>(null) }
+    val imageLayerPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { pickedLayerUri = it }
     var selectedId by remember { mutableIntStateOf(1) }
     var nextId by remember { mutableIntStateOf(2) }
     var error by remember { mutableStateOf<String?>(null) }
     val selected = layers.firstOrNull { it.id == selectedId }
+    val selectedPicture = imageLayers.firstOrNull { it.id == selectedPictureId }
+    LaunchedEffect(pickedLayerUri) {
+        val uri = pickedLayerUri ?: return@LaunchedEffect
+        val decoded = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
+        if (decoded != null) {
+            val id = nextId++
+            imageLayers = imageLayers + PictureLayer(id, decoded)
+            selectedPictureId = id
+            selectedId = -1
+        }
+        pickedLayerUri = null
+    }
     LaunchedEffect(imageUri) {
         bitmap = imageUri?.let { uri -> context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
     }
@@ -80,6 +106,12 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
                     val source = bitmap ?: run { onPick(); return@TextButton }
                     val output = source.copy(Bitmap.Config.ARGB_8888, true)
                     val canvas = Canvas(output)
+                    imageLayers.filter { it.visible }.forEach { layer ->
+                        val width = output.width * layer.widthScale
+                        val height = width * layer.bitmap.height / layer.bitmap.width
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = (layer.opacity * 255).toInt().coerceIn(0, 255) }
+                        canvas.drawBitmap(layer.bitmap, null, RectF(layer.x * output.width, layer.y * output.height, layer.x * output.width + width, layer.y * output.height + height), paint)
+                    }
                     layers.filter { it.visible }.forEach { layer ->
                         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                             color = layer.color
@@ -101,6 +133,25 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
             val source = bitmap
             if (source != null) {
                 AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_CENTER } }, update = { it.setImageBitmap(source) }, modifier = Modifier.fillMaxSize())
+                val density = LocalDensity.current
+                imageLayers.filter { it.visible }.forEach { layer ->
+                    key("image_${layer.id}") {
+                        val layerWidth = with(density) { (constraints.maxWidth * layer.widthScale).toDp() }
+                        Image(bitmap = layer.bitmap.asImageBitmap(), contentDescription = "图片图层",
+                            modifier = Modifier.offset { IntOffset((layer.x * constraints.maxWidth).roundToInt(), (layer.y * constraints.maxHeight).roundToInt()) }
+                                .width(layerWidth).aspectRatio(layer.bitmap.width.toFloat() / layer.bitmap.height)
+                                .graphicsLayer(alpha = layer.opacity)
+                                .pointerInput(layer.id, constraints.maxWidth, constraints.maxHeight) {
+                                    detectDragGestures { change, drag ->
+                                        change.consume()
+                                        imageLayers = imageLayers.map { current -> if (current.id == layer.id) current.copy(
+                                            x = (current.x + drag.x / constraints.maxWidth.coerceAtLeast(1)).coerceIn(0f, .95f),
+                                            y = (current.y + drag.y / constraints.maxHeight.coerceAtLeast(1)).coerceIn(0f, .95f)
+                                        ) else current }
+                                    }
+                                })
+                    }
+                }
                 layers.filter { it.visible }.forEach { layer ->
                     key(layer.id) {
                         Text(layer.text, color = Color(layer.color).copy(alpha = layer.opacity), fontSize = layer.size.sp,
@@ -125,13 +176,25 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
         Column(Modifier.fillMaxWidth().background(Color(0xFF24252A), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("图层列表", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                IconButton(onClick = { imageLayerPicker.launch("image/*") }) { Icon(Icons.Outlined.AddPhotoAlternate, "添加图片图层", tint = Color.White) }
                 IconButton(onClick = {
                     val id = nextId++
                     layers = layers + TextLayer(id, "新建图层", y = (.35f + layers.size * .08f).coerceAtMost(.85f))
                     selectedId = id
-                }) { Icon(Icons.Outlined.Add, "添加图层", tint = Color.White) }
+                    selectedPictureId = -1
+                }) { Icon(Icons.Outlined.Add, "添加文字图层", tint = Color.White) }
             }
             LazyColumn(Modifier.heightIn(max = 116.dp)) {
+                items(imageLayers.asReversed(), key = { "image_${it.id}" }) { layer ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).background(if (selectedPictureId == layer.id) Color(0xFF383943) else Color.Transparent, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { imageLayers = imageLayers.map { if (it.id == layer.id) it.copy(visible = !it.visible) else it } }) {
+                            Icon(if (layer.visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null, tint = Color.LightGray)
+                        }
+                        Text("图片图层 ${layer.id}", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { selectedPictureId = layer.id; selectedId = -1 }) { Icon(Icons.Outlined.Edit, "编辑图片图层", tint = if (selectedPictureId == layer.id) Color(0xFFB9B0FF) else Color.LightGray) }
+                        IconButton(onClick = { imageLayers = imageLayers.filterNot { it.id == layer.id }; if (selectedPictureId == layer.id) selectedPictureId = -1 }) { Icon(Icons.Outlined.DeleteOutline, "删除图片图层", tint = Color.LightGray) }
+                    }
+                }
                 items(layers.asReversed(), key = { it.id }) { layer ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).background(if (selectedId == layer.id) Color(0xFF383943) else Color.Transparent, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { updateLayer(layer.id) { it.copy(visible = !it.visible) } }) {
@@ -148,6 +211,16 @@ fun LayerToolScreen(imageUri: Uri?, onBack: () -> Unit, onPick: () -> Unit, onAp
                         }) { Icon(Icons.Outlined.ContentCopy, "复制", tint = Color.LightGray) }
                         IconButton(onClick = { layers = layers.filterNot { it.id == layer.id }; if (selectedId == layer.id) selectedId = layers.lastOrNull()?.id ?: -1 }) { Icon(Icons.Outlined.DeleteOutline, "删除", tint = Color.LightGray) }
                     }
+                }
+            }
+            if (selectedPicture != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("图片大小", color = Color.White, fontSize = 11.sp, modifier = Modifier.width(54.dp))
+                    Slider(value = selectedPicture.widthScale, onValueChange = { v -> imageLayers = imageLayers.map { if (it.id == selectedPicture.id) it.copy(widthScale = v) else it } }, valueRange = .12f..0.9f)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("透明度", color = Color.White, fontSize = 11.sp, modifier = Modifier.width(54.dp))
+                    Slider(value = selectedPicture.opacity, onValueChange = { v -> imageLayers = imageLayers.map { if (it.id == selectedPicture.id) it.copy(opacity = v) else it } }, valueRange = 0f..1f)
                 }
             }
             if (selected != null) {
